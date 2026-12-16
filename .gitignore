@@ -1,0 +1,11 @@
+# Build outputs
+sim
+sim.exe
+main.exe
+*.o
+
+# Windows download metadata
+*Zone.Identifier
+
+# Editor files
+.vscode/
