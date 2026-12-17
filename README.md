@@ -4,15 +4,34 @@ A trace-driven simulator for three dynamic branch predictors, written in C++: **
 
 ## Results
 
-Misprediction rate (lower is better), 4096-entry tables (`m = 12`), 8 history bits for gshare, 1024-entry chooser for the hybrid:
+Misprediction rate (lower is better), with 4,096-entry predictor tables (`m = 12`), 10 history bits for gshare (`h = 10`) and a 4,096-entry chooser (`k = 12`):
 
-| Trace | Bimodal | Gshare | **Hybrid** |
+| Trace | Bimodal | Gshare | **Hybrid** | Hybrid vs. better of the two |
+|---|---|---|---|---|
+| gcc | 12.47% | 15.19% | **8.72%** | **30.1%** fewer mispredictions |
+| jpeg | 7.60% | 7.35% | **6.74%** | **8.3%** fewer |
+| perl | 9.09% | 6.91% | **4.02%** | **41.8%** fewer |
+
+The hybrid has **8–42% fewer mispredictions** than the better of bimodal and gshare on every trace. On `gcc` it wins even though gshare alone is worse than bimodal there (15.2% vs. 12.5%). The chooser learns, branch by branch, which predictor to trust.
+
+Reproduce:
+
+```bash
+./sim bimodal 12 traces/gcc_trace.txt
+./sim gshare  12 10 traces/gcc_trace.txt
+./sim hybrid  12 12 12 10 traces/gcc_trace.txt
+```
+
+### Chooser size (hybrid, `m = 12`, `h = 10`)
+
+| Chooser entries | gcc | jpeg | perl |
 |---|---|---|---|
-| gcc | 12.47% | 14.39% | **9.12%** |
-| jpeg | 7.60% | 7.34% | **6.77%** |
-| perl | 9.09% | 7.65% | **4.91%** |
+| 256 (`k = 8`) | 9.87% | 6.78% | 4.30% |
+| 1,024 (`k = 10`) | 9.05% | 6.77% | 4.21% |
+| 4,096 (`k = 12`) | 8.72% | 6.74% | 4.02% |
+| 16,384 (`k = 14`) | 8.52% | 6.73% | 4.01% |
 
-The hybrid beats both of its components on every trace. On `perl` it cuts mispredictions by **46%** compared with bimodal, and on `gcc` it wins even though gshare alone is worse than bimodal there. The chooser learns, branch by branch, which predictor to trust.
+A bigger chooser helps most on `gcc`, which has many distinct branches competing for chooser entries. Past 4K entries the gains are small.
 
 ## Predictors
 
